@@ -1,0 +1,22 @@
+/* Font Poppins dari Google Fonts (baris @import harus paling atas) */
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400; 600&display=swap');
+ body {
+        font-family: 'Poppins', sans-serif;
+    }
+
+    /* Warna utama: hijau toska */
+    .bg-primary, .badge.bg-primary {
+        background-color: #4688BD !important;
+    }
+
+    .btn-primary {
+        background-color: #F0EFE0; border-color: #83D7EA;
+    }
+
+    .btn-primary:hover {
+        background-color: #11265b; border-color: #11265b;
+    }
+
+    .text-primary {
+        color: #304B8E !important;
+    }
