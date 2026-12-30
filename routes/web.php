@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BerandaController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\JenisLayananController;
+use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\PengajuanController;
 use App\Http\Controllers\PengajuanWargaController;
 use App\Http\Controllers\ProfilController;
@@ -26,9 +27,13 @@ Route::middleware('auth')->group(function () {
     Route::put('/profil', [ProfilController::class, 'update'])->name('profil.update');
     Route::put('/profil/password', [ProfilController::class, 'updatePassword'])
         ->name('profil.password');
-    // Berkas persyaratan (hak akses diperiksa di controller)
+    // Berkas dan bukti pengajuan (hak akses diperiksa di controller)
     Route::get('/pengajuan/{pengajuan}/berkas', [PengajuanController::class, 'berkas'])
         ->name('pengajuan.berkas');
+    Route::get('/pengajuan/{pengajuan}/bukti', [LaporanController::class, 'bukti'])
+        ->name('pengajuan.bukti');
+    Route::get('/pengajuan/{pengajuan}/surat', [LaporanController::class, 'surat'])
+        ->name('pengajuan.surat');
     // ----- ADMIN -----
     Route::middleware('role:admin')->group(function () {
         Route::resource('users', UserController::class)->except('show');
@@ -44,6 +49,12 @@ Route::middleware('auth')->group(function () {
             ->name('pengajuan.index');
         Route::get('/pengajuan/{pengajuan}', [PengajuanController::class, 'show'])
             ->name('pengajuan.show');
+        Route::prefix('laporan')->name('laporan.')->group(function () {
+            Route::get('/', [LaporanController::class, 'index'])->name('index');
+            Route::get('/cetak', [LaporanController::class, 'cetak'])->name('cetak');
+            Route::get('/pdf', [LaporanController::class, 'pdf'])->name('pdf');
+            Route::get('/excel', [LaporanController::class, 'excel'])->name('excel');
+        });
     });
     // ----- ADMIN, PETUGAS -----
     Route::middleware('role:admin,petugas')->group(function () {

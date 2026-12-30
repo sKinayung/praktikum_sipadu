@@ -27,11 +27,33 @@ class DashboardController extends Controller
             ->latest()->take(5)->get();
         $totalWarga = User::where('role', 'warga')->count();
         $totalLayanan = JenisLayanan::where('is_active', true)->count();
+        // Grafik 1: jumlah pengajuan per bulan, 6 bulan terakhir
+        $grafikBulan = ['label' => [], 'jumlah' => []];
+        for ($i = 5; $i >= 0; $i--) {
+            $bulan = now()->startOfMonth()->subMonths($i);
+            $grafikBulan['label'][] = $bulan->translatedFormat('M Y');
+            $grafikBulan['jumlah'][] = (clone $query)
+                ->whereYear('created_at', $bulan->year)
+                ->whereMonth('created_at', $bulan->month)
+                ->count();
+        }
+        // Grafik 2: komposisi status
+        $grafikStatus = [
+            'label' => ['Diajukan', 'Diproses', 'Selesai', 'Ditolak'],
+            'jumlah' => [
+                $statistik['diajukan'],
+                $statistik['diproses'],
+                $statistik['selesai'],
+                $statistik['ditolak'],
+            ],
+        ];
         return view('dashboard', compact(
             'statistik',
             'terbaru',
             'totalWarga',
-            'totalLayanan'
+            'totalLayanan',
+            'grafikBulan',
+            'grafikStatus'
         ));
     }
 }

@@ -1,5 +1,9 @@
 @extends('layouts.app')
 @section('title', 'Dashboard')
+{{-- Library Chart.js dimuat paling awal agar bisa dipakai juga oleh widget kreasi --}}
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+@endpush
 @section('content')
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
     <div>
@@ -42,6 +46,20 @@ $kartu = [
         </div>
     </div>
     @endforeach
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-lg-8">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-semibold">Pengajuan 6 Bulan Terakhir</div>
+            <div class="card-body"><canvas id="grafikBulan" height="120"></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-semibold">Komposisi Status</div>
+            <div class="card-body"><canvas id="grafikStatus"></canvas></div>
+        </div>
+    </div>
 </div>
 @unless (auth()->user()->hasRole('warga'))
 <div class="row g-3 mb-4">
@@ -93,9 +111,7 @@ $kartu = [
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="5" class="text-center text-muted py-4">
-                        Belum ada pengajuan.
-                    </td>
+                    <td colspan="5" class="text-center text-muted py-4">Belum ada pengajuan.</td>
                 </tr>
                 @endforelse
             </tbody>
@@ -105,3 +121,50 @@ $kartu = [
 {{-- Tempat widget hasil Kreasi Mandiri (jika file-nya ada) --}}
 @includeIf('dashboard-kreasi')
 @endsection
+@push('scripts')
+<script>
+    new Chart(document.getElementById('grafikBulan'), {
+        type: 'bar',
+        data: {
+            labels: @json($grafikBulan['label']),
+            datasets: [{
+                label: 'Jumlah pengajuan',
+                data: @json($grafikBulan['jumlah']),
+                backgroundColor: '#0d6efd'
+            }]
+        },
+        options: {
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        precision: 0
+                    }
+                }
+            }
+        }
+    });
+    new Chart(document.getElementById('grafikStatus'), {
+        type: 'doughnut',
+        data: {
+            labels: @json($grafikStatus['label']),
+            datasets: [{
+                data: @json($grafikStatus['jumlah']),
+                backgroundColor: ['#6c757d', '#ffc107', '#198754', '#dc3545']
+            }]
+        },
+        options: {
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+</script>
+@endpush
