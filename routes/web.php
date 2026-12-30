@@ -3,18 +3,22 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BerandaController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\JenisLayananController;
+use App\Http\Controllers\PengajuanController;
+use App\Http\Controllers\PengajuanWargaController;
 use App\Http\Controllers\ProfilController;
+use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [BerandaController::class, 'index'])->name('beranda');
-// Hanya untuk tamu (belum login)
+// ===== TAMU (belum login) =====
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login']);
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register']);
 });
-// Wajib login
+// ===== WAJIB LOGIN =====
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -22,9 +26,46 @@ Route::middleware('auth')->group(function () {
     Route::put('/profil', [ProfilController::class, 'update'])->name('profil.update');
     Route::put('/profil/password', [ProfilController::class, 'updatePassword'])
         ->name('profil.password');
-    // Uji coba middleware role (hilang otomatis saat web.php diganti di Modul 3)
-    Route::get('/coba-admin', fn() => 'Halo Admin, Anda boleh masuk ke sini.')
-        ->middleware('role:admin');
+    // Berkas persyaratan (hak akses diperiksa di controller)
+    Route::get('/pengajuan/{pengajuan}/berkas', [PengajuanController::class, 'berkas'])
+        ->name('pengajuan.berkas');
+    // ----- ADMIN -----
+    Route::middleware('role:admin')->group(function () {
+        Route::resource('users', UserController::class)->except('show');
+        Route::resource('jenis-layanan', JenisLayananController::class)
+            ->except('show')
+            ->parameters(['jenis-layanan' => 'jenisLayanan']);
+        Route::delete('/pengajuan/{pengajuan}', [PengajuanController::class, 'destroy'])
+            ->name('pengajuan.destroy');
+    });
+    // ----- ADMIN, PETUGAS, KEPALA -----
+    Route::middleware('role:admin,petugas,kepala')->group(function () {
+        Route::get('/pengajuan', [PengajuanController::class, 'index'])
+            ->name('pengajuan.index');
+        Route::get('/pengajuan/{pengajuan}', [PengajuanController::class, 'show'])
+            ->name('pengajuan.show');
+    });
+    // ----- ADMIN, PETUGAS -----
+    Route::middleware('role:admin,petugas')->group(function () {
+        Route::patch(
+            '/pengajuan/{pengajuan}/status',
+            [PengajuanController::class, 'updateStatus']
+        )
+            ->name('pengajuan.status');
+    });
+    // ----- WARGA -----
+    Route::middleware('role:warga')
+        ->prefix('pengajuan-saya')
+        ->name('warga.pengajuan.')
+        ->group(function () {
+            Route::get('/', [PengajuanWargaController::class, 'index'])->name('index');
+            Route::get('/buat', [PengajuanWargaController::class, 'create'])->name('create');
+            Route::post('/', [PengajuanWargaController::class, 'store'])->name('store');
+            Route::get('/{pengajuan}', [PengajuanWargaController::class, 'show'])
+                ->name('show');
+            Route::delete('/{pengajuan}', [PengajuanWargaController::class, 'destroy'])
+                ->name('destroy');
+        });
 });
 // Rute tambahan hasil Kreasi Mandiri (jika ada)
 if (file_exists(__DIR__ . '/kreasi.php')) {
